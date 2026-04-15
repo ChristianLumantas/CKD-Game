@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Kidney Hero</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      background: linear-gradient(to bottom, #d7efff, #7ec8ff);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h1 {
+      margin: 12px;
+      color: #0d47a1;
+    }
+
+    #lives {
+      font-size: 18px;
+      font-weight: bold;
+      color: #0d47a1;
+      margin-bottom: 10px;
+    }
+
+    #game {
+      width: 320px;
+      height: 420px;
+      position: relative;
+      overflow: hidden;
+      border-radius: 15px;
+      border: 3px solid #0d47a1;
+
+      background:
+        linear-gradient(#e3f2fd, #e3f2fd) top/100% 35% no-repeat,
+        linear-gradient(#bbdefb, #bbdefb) top/100% 65% no-repeat,
+        repeating-linear-gradient(
+          90deg,
+          #90caf9,
+          #90caf9 20px,
+          #64b5f6 20px,
+          #64b5f6 40px
+        ) bottom/100% 40% no-repeat;
+    }
+
+    #player {
+      position: absolute;
+      bottom: 10px;
+      left: 140px;
+      font-size: 40px;
+    }
+
+    .food {
+      position: absolute;
+      font-size: 30px;
+    }
+
+    #bigScore {
+      position: absolute;
+      top: 10px;
+      width: 100%;
+      text-align: center;
+      font-size: 50px;
+      font-weight: bold;
+      color: #0d47a1;
+    }
+
+    button {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 12px;
+      background: #0d47a1;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    #startScreen, #gameOverScreen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.75);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      color: white;
+      text-align: center;
+    }
+
+    #gameOverScreen {
+      display: none;
+    }
+
+    /* 🚦 COUNTDOWN */
+    #countdown {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 70px;
+      font-weight: bold;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .light {
+      width: 25px;
+      height: 25px;
+      border-radius: 50%;
+      background: gray;
+      margin: 3px;
+    }
+
+    .red { background: red; }
+    .yellow { background: yellow; }
+    .green { background: limegreen; }
+  </style>
+</head>
+
+<body>
+
+<h1>🫀 Kidney Hero</h1>
+<div id="lives">❤️❤️❤️❤️❤️</div>
+
+<div id="game">
+
+  <div id="bigScore">0</div>
+  <div id="player">🧑‍⚕️</div>
+
+  <!-- START -->
+  <div id="startScreen">
+    <h2>Kidney Hero</h2>
+    <button onclick="startGame()">▶️ Begin</button>
+  </div>
+
+  <!-- GAME OVER -->
+  <div id="gameOverScreen">
+    <h2>💀 Game Over</h2>
+    <p>Protect your kidneys 💙</p>
+    <button onclick="restartGame()">🔄 Restart</button>
+  </div>
+
+  <!-- COUNTDOWN -->
+  <div id="countdown">
+    <div class="light" id="l1"></div>
+    <div class="light" id="l2"></div>
+    <div class="light" id="l3"></div>
+    <div id="text">3</div>
+  </div>
+
+</div>
+
+<script>
+let player = document.getElementById("player");
+let game = document.getElementById("game");
+let startScreen = document.getElementById("startScreen");
+let gameOverScreen = document.getElementById("gameOverScreen");
+let countdown = document.getElementById("countdown");
+let text = document.getElementById("text");
+
+let score = 0;
+let lives = 5;
+let speed = 3;
+
+let gameStarted = false;
+let gameOver = false;
+
+// MOVE
+document.addEventListener("keydown", (e) => {
+  if (!gameStarted || gameOver) return;
+
+  let left = player.offsetLeft;
+
+  if (e.key === "ArrowLeft" && left > 0)
+    player.style.left = (left - 25) + "px";
+
+  if (e.key === "ArrowRight" && left < 280)
+    player.style.left = (left + 25) + "px";
+});
+
+// ITEMS
+let items = [
+  {icon:"🍎", good:true},
+  {icon:"🥬", good:true},
+  {icon:"🍇", good:true},
+  {icon:"🐟", good:true},
+
+  {icon:"🍔", good:false},
+  {icon:"🍟", good:false},
+  {icon:"🥤", good:false},
+  {icon:"🍕", good:false},
+
+  {icon:"💣", good:"bomb"}
+];
+
+// UI
+function updateUI() {
+  document.getElementById("lives").innerText = "❤️".repeat(lives);
+  document.getElementById("bigScore").innerText = score;
+}
+
+// RESET EVERYTHING
+function resetGame() {
+  score = 0;
+  lives = 5;
+  speed = 3;
+  gameStarted = false;
+  gameOver = false;
+  updateUI();
+}
+
+// GAME OVER
+function endGame() {
+  gameOver = true;
+  gameOverScreen.style.display = "flex";
+}
+
+// 🔄 RESTART → GO BACK TO START SCREEN
+function restartGame() {
+  resetGame();
+  gameOverScreen.style.display = "none";
+  startScreen.style.display = "flex";
+}
+
+// ▶️ START → SHOW COUNTDOWN
+function startGame() {
+  startScreen.style.display = "none";
+  countdown.style.display = "flex";
+
+  let step = 3;
+
+  let interval = setInterval(() => {
+
+    if (step === 3) {
+      document.getElementById("l1").classList.add("red");
+      text.innerText = "3";
+    }
+
+    if (step === 2) {
+      document.getElementById("l2").classList.add("yellow");
+      text.innerText = "2";
+    }
+
+    if (step === 1) {
+      document.getElementById("l3").classList.add("green");
+      text.innerText = "1";
+    }
+
+    if (step === 0) {
+      text.innerText = "START!";
+    }
+
+    if (step < 0) {
+      clearInterval(interval);
+      countdown.style.display = "none";
+      gameStarted = true;
+      dropLoop();
+    }
+
+    step--;
+  }, 800);
+}
+
+// DROP FOOD
+function dropFood() {
+  if (!gameStarted || gameOver) return;
+
+  let food = document.createElement("div");
+  food.classList.add("food");
+
+  let item = items[Math.floor(Math.random()*items.length)];
+  food.innerText = item.icon;
+  food.dataset.type = item.good;
+
+  food.style.left = Math.random()*280 + "px";
+  food.style.top = "-40px";
+
+  game.appendChild(food);
+
+  let fall = setInterval(() => {
+    if (gameOver) {
+      clearInterval(fall);
+      food.remove();
+      return;
+    }
+
+    let top = food.offsetTop;
+    food.style.top = (top + speed) + "px";
+
+    let px = player.offsetLeft;
+    let fx = food.offsetLeft;
+
+    // CATCH
+    if (top > 340 && Math.abs(px - fx) < 40) {
+
+      if (food.dataset.type === "bomb") {
+        endGame();
+      }
+      else if (food.dataset.type === "true") {
+        score++;
+      } else {
+        lives--;
+      }
+
+      updateUI();
+      clearInterval(fall);
+      food.remove();
+
+      if (lives <= 0) endGame();
+    }
+
+    // MISS
+    if (top > 420) {
+      if (food.dataset.type === "true") {
+        lives--;
+      }
+
+      updateUI();
+      clearInterval(fall);
+      food.remove();
+
+      if (lives <= 0) endGame();
+    }
+
+  }, 20);
+}
+
+// LOOP
+function dropLoop() {
+  setInterval(() => {
+    if (gameStarted && !gameOver) dropFood();
+  }, 1400);
+}
+
+// DIFFICULTY
+setInterval(() => {
+  if (gameStarted && !gameOver) speed += 0.4;
+}, 4000);
+
+updateUI();
+</script>
+
+</body>
+</html>
